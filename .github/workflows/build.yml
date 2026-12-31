@@ -10,7 +10,17 @@ jobs:
           distribution: temurin
           java-version: 25
       - run: cd src/main/resources && unzip -o -q res.zip && rm res.zip
-      - run: chmod +x gradlew && ./gradlew build
+      - run: |
+          chmod +x gradlew
+          if ! ./gradlew build > log.txt 2>&1; then
+            cat log.txt
+            grep -A3 -E "error:|What went wrong" log.txt | head -n 225 > e.txt
+            split -l 25 e.txt part_
+            for f in part_*; do
+              echo "::error::$(sed 's/%/%25/g' $f | awk '{printf "%s%%0A",$0}')"
+            done
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: pandemic-jar
